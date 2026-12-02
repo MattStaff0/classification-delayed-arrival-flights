@@ -1,0 +1,13 @@
+kind,row,probability,late,FlightDate,Reporting_Airline,Origin,Dest,DepTimeBlk,ArrTimeBlk,DayOfWeek,Distance,top_reasons
+confident_true_positive,495895,0.8232726454734802,1,2026-04-26,G4,HTS,SFB,2100-2159,2300-2359,7,665.0,"Dest +0.50, ArrTimeBlk +0.43, Origin +0.41"
+confident_true_positive,357004,0.8109323978424072,1,2026-04-19,G4,HTS,SFB,2100-2159,2300-2359,7,665.0,"Dest +0.50, Origin +0.45, ArrTimeBlk +0.42"
+confident_true_positive,219174,0.7559252977371216,1,2026-04-12,G4,CKB,SFB,2100-2159,2300-2359,7,727.0,"Dest +0.40, DayOfWeek +0.39, ArrTimeBlk +0.37"
+confident_true_negative,128858,0.016036557033658028,0,2026-04-07,WN,ITO,HNL,0600-0659,0700-0759,2,216.0,"DepTimeBlk -0.69, ArrTimeBlk -0.49, Origin -0.48"
+confident_true_negative,129252,0.016382703557610512,0,2026-04-07,WN,LIH,HNL,0600-0659,0600-0659,2,102.0,"DepTimeBlk -0.65, Origin -0.55, ArrTimeBlk -0.47"
+confident_true_negative,11564,0.016814734786748886,0,2026-04-01,WN,LIH,HNL,0600-0659,0600-0659,3,102.0,"DepTimeBlk -0.69, Origin -0.57, ArrTimeBlk -0.49"
+random_true_positive,375595,0.24356181919574738,1,2026-04-20,DL,SFO,JFK,1300-1359,2200-2259,1,2586.0,"ArrTimeBlk +0.17, Reporting_Airline -0.16, OriginCityMarketID -0.11"
+random_true_positive,44316,0.45895466208457947,1,2026-04-03,OH,CAK,ORD,1700-1759,1800-1859,5,344.0,"Dest +0.36, ArrTimeBlk +0.25, DepTimeBlk +0.22"
+random_true_positive,473646,0.3253288269042969,1,2026-04-24,B6,FLL,LAS,1700-1759,2000-2059,5,2173.0,"ArrTimeBlk +0.25, DepTimeBlk +0.23, Reporting_Airline +0.14"
+random_true_negative,51364,0.2224341630935669,0,2026-04-03,WN,MCI,PNS,1400-1459,1600-1659,5,743.0,"Origin -0.15, Reporting_Airline +0.14, DepTimeBlk +0.11"
+random_true_negative,411781,0.17352204024791718,0,2026-04-21,AS,ANC,ADQ,1400-1459,1500-1559,2,253.0,"Origin -0.12, DayofMonth -0.11, DayOfWeek -0.11"
+random_true_negative,499514,0.14575770497322083,0,2026-04-26,OO,SGU,LAX,1200-1259,1200-1259,7,349.0,"Origin -0.23, DayOfWeek +0.22, ArrTimeBlk -0.20"
