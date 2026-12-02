@@ -128,6 +128,32 @@ def error_cases(data, y, probabilities, threshold, n=N_CASES, seed=RANDOM_STATE)
     return pd.DataFrame(cases)
 
 
+def correct_cases(data, y, probabilities, threshold, n=N_CASES, seed=RANDOM_STATE):
+    # the mirror of error_cases: true positive = flagged and late, true negative = not flagged and on time
+    late = y.to_numpy() == 1
+    flagged = probabilities >= threshold
+    true_positive = flagged & late
+    true_negative = ~flagged & ~late
+
+    order = np.argsort(probabilities)
+    rng = np.random.default_rng(seed)
+    picks = {
+        # confident hits show what the model is surest about: highest-probability late flights, lowest-probability on-time flights
+        "confident_true_positive": order[true_positive[order]][::-1][:n],
+        "confident_true_negative": order[true_negative[order]][:n],
+        # random hits show what a typical correct prediction looks like
+        "random_true_positive": rng.choice(np.flatnonzero(true_positive), n, replace=False),
+        "random_true_negative": rng.choice(np.flatnonzero(true_negative), n, replace=False),
+    }
+
+    cases = []
+    for kind, rows in picks.items():
+        for row in rows:
+            cases.append({"kind": kind, "row": int(row), "probability": float(probabilities[row]),
+                        "late": int(late[row]), **data.iloc[row][SHOW_COLUMNS].to_dict()})
+    return pd.DataFrame(cases)
+
+
 def top_reasons(shap, rows, top=3):
     # the features that pushed each prediction the most, in log-odds (+ toward late, - toward on time)
     reasons = []
@@ -170,6 +196,13 @@ def main():
 
     # round only probability: FlightDate is a date and .round() on it raises a warning
     print(cases.drop(columns=["row", "late"]).round({"probability": 3}).to_string(index=False))
+
+    # representative correct predictions at the same threshold, same columns and reasons
+    correct = correct_cases(data, y, probabilities, threshold)
+    correct["top_reasons"] = top_reasons(shap, correct["row"])
+    correct.to_csv(f"{OUTPUT_FOLDER}/eval5_correct_cases.csv", index=False)
+    print(f"\nCorrect cases at threshold {threshold:.4f}:")
+    print(correct.drop(columns=["row", "late"]).round({"probability": 3}).to_string(index=False))
 
 
 if __name__ == "__main__":
