@@ -38,7 +38,7 @@ What was done:
 **Stack:** Python, pandas, scikit-learn, XGBoost, LightGBM, hyperopt, SHAP,
 Weights & Biases, Parquet, uv.
 
-Details and sources: [`docs/findings.md`](docs/findings.md); final scores:
+Final scores:
 `reports/final/eval4_metrics.json`.
 
 Predicting whether a scheduled flight will arrive 15+ minutes late (`ArrDel15`),
