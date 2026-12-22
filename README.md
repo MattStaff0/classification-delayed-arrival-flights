@@ -1,13 +1,6 @@
 # Flight Delay Classification
 
-> **AI-assistance notice:** This document was written with help from an AI
-> assistant (Claude, via Claude Code). The research questions, the choices
-> between approaches, and the conclusions are the team's. The assistant reformatted
-> and edited the text, proposed some methods and checks (for example, the
-> test-set freeze), and formatted the tables.
-> Every number comes from a committed results file or W&B run named
-> next to it. The team reviewed the content and is responsible for it. It is
-> acknowledged here per the course's AI-use policy.
+Course project for COSC 50303 Data Mining, Texas Christian University, Fall 2026.
 
 ## At a glance
 
@@ -429,3 +422,14 @@ log_to_wandb(results=results,
   `validation.log_loss`.
 - Training and experiment runs log only train and validation. The test split
   is scored and logged only by `src/final_evaluation.py` (EVAL-4, done once).
+
+## AI assistance
+
+> **AI-assistance notice:** This document was written with help from an AI
+> assistant (Claude, via Claude Code). The research questions, the choices
+> between approaches, and the conclusions are the team's. The assistant reformatted
+> and edited the text, proposed some methods and checks (for example, the
+> test-set freeze), and formatted the tables.
+> Every number comes from a committed results file or W&B run named
+> next to it. The team reviewed the content and is responsible for it. It is
+> acknowledged here per the course's AI-use policy.
