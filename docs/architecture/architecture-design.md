@@ -132,3 +132,5 @@ The paper asks how much training history works best (the research questions are 
 2. Recall
 3. F1-Score
 4. Precision-Recall Area Under the Curve
+5. Log loss
+6. Brier score and Brier skill score (EVAL-7): whether the probabilities are the right size, not only in the right order. Reported only; not used for tuning, early stopping, or the threshold

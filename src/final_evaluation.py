@@ -153,7 +153,7 @@ def dry_run_check(name, result):
     if different or scored["confusion_matrix"] != saved["confusion_matrix"]:
         raise SystemExit(f"{name}: dry run does not match {FINAL_MODELS[name]['metrics']} on {different or 'confusion_matrix'}")
     
-    print(f"{name}: dry run matches saved validation (PR-AUC {scored['pr_auc']:.4f}, F1 {scored['f1']:.4f}, threshold{scored['threshold']:.4f})")
+    print(f"{name}: dry run matches saved validation (PR-AUC {scored['pr_auc']:.4f}, F1 {scored['f1']:.4f}, threshold {scored['threshold']:.4f})")
 
 def test_block(result):
       # score_model names the scored split "scores"; on the real run it is test, and log_to_wandb's SPLITS

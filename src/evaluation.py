@@ -1,5 +1,5 @@
 from pathlib import Path
-from sklearn.metrics import average_precision_score, precision_recall_curve, precision_recall_fscore_support, confusion_matrix, log_loss
+from sklearn.metrics import average_precision_score, precision_recall_curve, precision_recall_fscore_support, confusion_matrix, log_loss, brier_score_loss
 import matplotlib.pyplot as plt
 import numpy as np
 import joblib
@@ -9,6 +9,13 @@ import wandb
 BLUE, ORANGE, AQUA, GRAY = "#2a78d6", "#eb6834", "#1baf7a", "#8a8a85"
 WANDB_PROJECT = "flight-classifier"
 WANDB_ENTITY = "mattstaff0-texas-christian-university"
+
+# EVAL-7: Brier score, and how much better it is than always predicting the late rate
+def brier_scores(y_true, probs):
+    late_rate = y_true.mean()
+    brier = brier_score_loss(y_true, probs)
+    no_skill = late_rate * (1 - late_rate)
+    return {"brier": float(brier), "brier_skill": float(1 - brier / no_skill)}
 
 
 # Evaluation 
@@ -37,6 +44,7 @@ def evaluate(y_true, probabilities):
 
     return {"pr_auc": pr_auc,
             "log_loss": logloss,
+            **brier_scores(y_true, probabilities),
             "threshold": threshold,
             "precision": p,
             "recall": r,
@@ -53,6 +61,7 @@ def compute_loss(y_true, probabilities):
 
     return {
         "log_loss": float(logloss),
+        **brier_scores(y_true, probabilities),
         "pr_auc": float(pr_auc),
         "floor": float(floor),
         "pr_auc_over_floor": float(pr_auc_over_floor)
@@ -151,6 +160,8 @@ def validation_summary(metrics, floor):
     return {
                 "pr_auc": float(metrics["pr_auc"]),
                 "log_loss": float(metrics["log_loss"]),
+                "brier": metrics["brier"],
+                "brier_skill": metrics["brier_skill"],
                 "floor": float(floor),
                 "f1_floor": float(2 * floor / (1 + floor)),
                 "pr_auc_over_floor": float(metrics["pr_auc"] / floor),       # pr_auc_over_floor is how much better the model is how many times better the model is than guessing, needed since we have to compare this model once we tune it against the testing data
