@@ -190,7 +190,7 @@ def save_json(metric_path, results):
     print(f"Saved metrics to {metric_path}")
 
 # connection to weights and biases
-SPLITS = ["train", "validation", "test"]
+SPLITS = ["train", "validation", "test", "scored"]   # scored: one month of the paper's rolling evaluation (EVAL-9)
 def log_to_wandb(results, figures, tags, history=None):
     """
     Log the results and figures to Weights and Biases (wandb), the train, validation, and testing metrics are logged to the run summary. If a history of metrics is provided, it will be logged as well.
