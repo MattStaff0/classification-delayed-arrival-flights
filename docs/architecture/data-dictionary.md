@@ -32,7 +32,7 @@ The processed files hold these columns as raw values. Encoding and scaling happe
 | `CRSArrTime`         | Scheduled arrival time (local, hhmm)           | integer (hhmm)          | yes               | —                            | —                          | **Not a model input** (PRE-3): `ArrTimeBlk` carries the same hour. Kept in the processed files for error analysis.                                                                                                 |
 | `CRSElapsedTime`     | Scheduled elapsed time of flight (minutes)     | numeric                 | yes               | standardize                  | as-is                      | Confirmed. Use this for duration; red-eyes make `CRSArrTime − CRSDepTime` wrong.                                                                                                                                   |
 | `Distance`           | Distance between airports (miles)              | numeric                 | yes               | standardize                  | as-is                      | Confirmed                                                                                                                                                                                                          |
-| `Month`              | Month (1–12)                                   | categorical (integer)   | yes               | —                            | —                          | **Not a model input** on the current data (PRE-2): validation (Apr) and test (May–Jun) months never appear in train (Jul–Mar). Kept in `COLS` and the processed files; tested in EXP-3.                            |
+| `Month`              | Month (1–12)                                   | categorical (integer)   | yes               | one-hot (paper only)         | integer as-is (paper only) | **Not a model input** on the course split (PRE-2): validation (Apr) and test (May–Jun) months never appear in train (Jul–Mar). **Model input in every paper model**, so long windows can tell seasons apart; EXP-3 measures its effect by leaving it out of XGBoost. |
 | `DepTimeBlk`         | Scheduled departure hour block                 | categorical (19 values) | yes               | one-hot                      | native categorical (MOD-2) | Confirmed as the time-of-day feature (PRE-3). One overnight block `0001-0559` plus hourly blocks; matches the hour of `CRSDepTime` on every July 2025 row. Strings are zero-padded, so sorted order is time order. |
 | `ArrTimeBlk`         | Scheduled arrival hour block                   | categorical (19 values) | yes               | one-hot                      | native categorical (MOD-2) | Confirmed as the time-of-day feature (PRE-3). Same as `DepTimeBlk`, for arrival.                                                                                                                                   |
 | `OriginState`        | Origin airport state code                      | categorical             | yes               | one-hot                      | native categorical         | Confirmed. Coarser geography; helps when an airport is rare or unseen in train (PRE-6).                                                                                                                            |
@@ -50,7 +50,7 @@ The processed files hold these columns as raw values. Encoding and scaling happe
 
 | Column       | Description              | Notes                                                                                                                                                                                |
 | ------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `FlightDate` | Flight date (yyyy-mm-dd) | Assigns each row to train (2025-07 – 2026-03), validation (2026-04), or test (2026-05 – 2026-06). Kept in processed files for splitting and error analysis; **never a model input**. |
+| `FlightDate` | Flight date (yyyy-mm-dd) | Assigns each row to a split. Course: train 2025-07 – 2026-03, validation 2026-04, test 2026-05 – 2026-06. Paper: assigns each row to a month; which months are train, validation, and scored changes every round (see [architecture-design.md](architecture-design.md)). Kept in processed files for splitting and error analysis; **never a model input**. |
 
 ## Filter-Only Columns
 
@@ -64,7 +64,7 @@ These are read during preprocessing to apply the instance definition, then dropp
 
 ## Data Quality (PRE-4)
 
-Measured on all 12 months **after** the instance filter, with `notebooks/PRE_4_Measure_NaN_counts.py`.
+Measured on the 12 course months (Jul 2025 – Jun 2026) **after** the instance filter, with `notebooks/PRE_4_Measure_NaN_counts.py`.
 
 | Check | What was checked | Result | Action in preprocessing |
 | ----- | ---------------- | ------ | ----------------------- |
@@ -74,7 +74,7 @@ Measured on all 12 months **after** the instance filter, with `notebooks/PRE_4_M
 
 **Cleaning rule:** keep rows where `CRSElapsedTime > 0`. This one rule removes all 3 bad rows (a null fails the comparison too).
 
-**Rows after cleaning:**
+**Rows after cleaning (course split):**
 
 | Split | Months | Rows |
 | ----- | ------ | ---- |
@@ -143,13 +143,31 @@ Built by `uv run scripts/preprocess.py --dataset aprjun2025`. Reads the 12 month
 
 - Validation and test are identical to `data/processed`, category lists included (`DataFrame.equals` True): Apr–Jun 2025 adds no airline or airport that `base` lacks.
 
-**EXP-2 outcome:** neither extended dataset was adopted (`docs/findings.md`, EXP-2), so `data/processed` stays the project's dataset (PRE-8).
+**EXP-2 outcome:** neither extended dataset was adopted (`docs/findings.md`, EXP-2), so `data/processed` stayed the dataset for the course phase (PRE-8).
+
+### Paper dataset (PRE-9) — planned, not built yet
+
+The paper's rolling evaluation needs many overlapping training windows, so the data is stored as **one cleaned file per month** instead of one train/validation/test set. Same filter, cleaning rule, columns, and types as `base`.
+
+| Months | Raw folder | Status | Used for |
+| ------ | ---------- | ------ | -------- |
+| 2022-08 – 2024-06 (23) | `data/raw_2022` | to download | training windows over 12 months |
+| 2024-07 – 2025-06 (12) | `data/raw_2024` | downloaded | training |
+| 2025-07 – 2026-06 (12) | `data/raw` | downloaded | training, validation, and scoring in the rolling evaluation |
+| 2026-07 – 2026-08 (2) | `data/raw_2026` | to download | validation, and the last scored month |
+| 2026-09 – 2026-10 (2) | `data/raw_2026` | to download | **final test only (EVAL-8)** |
+
+- **Output:** `data/processed_paper/`, 51 monthly files. Row counts and late rates are added here when they are built.
+- **`data/raw` stays at 12 files.** The course datasets check for exactly that number.
+- **`data/processed` is not overwritten.** EVAL-4 and EVAL-5 read it.
+- **Category lists come from each round's training months only,** unlike the course files, whose lists cover every month loaded.
+- **To check when built:** nulls, out-of-range values, and duplicates in the 27 new months (PRE-4 checks), and airlines or airports that appear or disappear over the period.
 
 ## Dropped Columns
 
 | Group                      | Columns                                                                                                                                        | Reason                                                                                                                                      |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unseen time values         | `Year`, `Quarter`                                                                                                                              | Same problem as `Month`: train covers Q3, Q4, Q1; validation and test are entirely Q2.                                                      |
+| Unseen time values         | `Year`, `Quarter`                                                                                                                              | Course split: same problem as `Month` (train covers Q3, Q4, Q1; validation and test are entirely Q2). Paper: `Quarter` is a coarser copy of `Month`. `Year` values do not recur, and `Year` would let the model separate old data from new, which is the effect RQ2 and RQ3 measure. |
 | Constant                   | `Flights`                                                                                                                                      | Always 1.0 (verified on all 631,428 July 2025 rows). Carries no information.                                                                |
 | Redundant carrier IDs      | `DOT_ID_Reporting_Airline`, `IATA_CODE_Reporting_Airline`                                                                                      | Duplicates `Reporting_Airline`.                                                                                                             |
 | Aircraft                   | `Tail_Number`                                                                                                                                  | Aircraft is assigned close to departure, not known at booking. 1,694 nulls in July 2025.                                                    |
