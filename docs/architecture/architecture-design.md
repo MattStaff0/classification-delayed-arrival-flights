@@ -87,7 +87,8 @@ The paper asks how much training history works best (the research questions are 
 
 - **Scored months are chosen first, start months follow.** Every window is scored on the same 12 months, and within a round every window ends in the same month, so only the length changes.
 - **Why these 12 months:** they are one full year, so each calendar month counts once, and they end right before the final test.
-- **Seeds (EVAL-6):** 3 per model.
+- **Seeds (EVAL-6):** 42, 2026, and 115 for XGBoost and LightGBM. Logistic regression uses one, because its solver gives the same result for every seed.
+- **Two standard deviations:** the month std (average the seeds within each month, then std over the 12 months) is the ± in the results. The seed std (average the 12 months within each seed, then std over the 3 seeds) is the noise a difference has to beat.
 - **Choosing the best window:** the highest mean lift, for each algorithm separately. Windows are compared on the same months, with a bootstrap over days. If the difference is within noise, it is reported as a tie.
 - **Final test:** each algorithm trains on its best window ending July 2026 with that window's settings, validates on August 2026, and is scored on September and October 2026.
 
