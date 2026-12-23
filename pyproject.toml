@@ -14,3 +14,8 @@ dependencies = [
     "wandb==0.31.2",
     "xgboost==3.4.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

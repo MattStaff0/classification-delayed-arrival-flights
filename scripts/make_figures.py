@@ -13,6 +13,7 @@ EVAL4_PATH = Path("reports/final/eval4_metrics.json")
 DEP_BLOCK_PATH = Path("reports/eval5/eval5_groups_DepTimeBlk.csv")
 OUT_ROOT = Path("reports/presentation/figures")
 REPORTS = Path("reports")
+PAPER_PROCESSED = Path("data/processed_paper")
 
 # each experiment changes one thing about a reference model: (label, its metrics file, reference metrics file, colour key)
 ABLATIONS = [
@@ -106,6 +107,53 @@ def late_rate_by_month(style):
         ax.set_title("About 1 in 5 flights is late, and the rate shifts by month", loc="left")
     save(fig, style, "late_rate_by_month")
 
+
+def paper_monthly_late_rates():
+    files = sorted(PAPER_PROCESSED.glob("*.parquet"))
+    expected = [str(month) for month in pd.period_range("2022-08", "2026-10", freq="M")]
+    assert [file.stem for file in files] == expected, f"{PAPER_PROCESSED} does not hold exactly Aug 2022 - Oct 2026"
+
+    rows = []
+    for file in files:
+        late = pd.read_parquet(file, columns=["ArrDel15"])["ArrDel15"]
+        rows.append({"month": pd.Period(file.stem), "late_rate": late.mean(), "flights": len(late)})
+    return pd.DataFrame(rows)
+
+
+def paper_late_rate_by_month(style):
+    cfg = STYLES[style]
+    data = paper_monthly_late_rates()
+    overall = (data["late_rate"] * data["flights"]).sum() / data["flights"].sum()
+
+    # create the figure
+    fig, ax = plt.subplots(figsize=cfg["size"])
+
+    # convert the months to dates
+    x = data['month'].dt.to_timestamp()
+
+    # shade then draw the line on top
+    ax.axvspan(pd.Timestamp("2025-08-16"), pd.Timestamp("2026-08-16"), color=SPLIT_COLORS["val"], alpha=0.25, linewidth=0, label="Scored months")
+    ax.axvspan(pd.Timestamp("2026-08-16"), pd.Timestamp("2026-10-16"), color=SPLIT_COLORS["test"], alpha=0.35, linewidth=0, label="Final test")
+
+    # draw the line with the late rate
+    ax.plot(x, data["late_rate"], color=SPLIT_COLORS["train"], marker="o", markersize=2 if style == "ieee" else 5)
+
+    # add the average line, above the shading and below the late rate
+    ax.axhline(overall, color=TEXT, linestyle="--", linewidth=0.8 if style == "ieee" else 1.5, zorder=1.5,
+               label=f"All months ({overall:.0%})")
+
+    # label the x-axis every 6 months
+    ax.xaxis.set_major_locator(matplotlib.dates.MonthLocator(bymonth=[1, 7]))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b\n%Y"))
+
+    # y-axis and legend
+    ax.set_ylabel("Flights arriving 15+ min late")
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    ax.set_ylim(0, data["late_rate"].max() * 1.35)
+    ax.legend(frameon=False, loc="upper left", ncol=2)
+    if cfg["titles"]:
+        ax.set_title("Late flights peak every July and dip every fall", loc="left")
+    save(fig, style, "paper_late_rate_by_month")
 
 def headline_no_skill(style):
     cfg = STYLES[style]
@@ -313,10 +361,14 @@ def late_rate_diagram(style):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--style", choices=["slides", "ieee", "both"], default="slides")
+    parser.add_argument("--paper", action="store_true", help="only the research paper's figures")
     args = parser.parse_args()
 
     for style in (["slides", "ieee"] if args.style == "both" else [args.style]):
         with plt.rc_context({**base_rc(), **STYLES[style]["rc"]}):
+            if args.paper:
+                paper_late_rate_by_month(style=style)
+                continue
             late_rate_by_month(style)
             headline_no_skill(style)
             dep_block_scores(style)
