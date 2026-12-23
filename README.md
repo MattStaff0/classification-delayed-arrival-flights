@@ -117,11 +117,26 @@ any check fails; re-running overwrites that dataset's files only. See
   `data/processed`. To add a dataset (e.g. only Apr–Jun 2025 for EXP-2's
   follow-up), add a row with a file pattern such as `2025-0[4-6]-flight-data.csv`.
 
+### Paper data (PRE-9)
+
+```bash
+uv run scripts/fetch_bts_data.py --start 2022-08 --end 2024-06 --out data/raw_2022
+uv run scripts/fetch_bts_data.py --start 2024-07 --end 2025-06 --out data/raw_2024
+uv run scripts/fetch_bts_data.py --start 2026-07 --end 2026-10 --out data/raw_2026
+uv run python scripts/preprocess_paper.py             # 51 months -> data/processed_paper, one file per month
+uv run python notebooks/PRE_9_Check_paper_months.py   # data quality checks, read-only
+uv run pytest                                         # tests
+```
+
+Also needs the 12 months in `data/raw` (see [Get the data](#get-the-data)).
+
 ## Scripts
 
 - `scripts/fetch_bts_data.py` — download and extract the monthly data (AI-generated, see notice above)
 - `scripts/utils.py` — row counts and late rates per month
 - `scripts/preprocess.py` — build the train/val/test Parquet files
+- `scripts/preprocess_paper.py` — build the paper's monthly Parquet files
+- `scripts/make_figures.py` — draw the figures; `--paper` draws only the research paper's
 - `scripts/export_wandb_runs.py` — save every W&B run with a given name and tag (e.g. all hyperopt trials) to a CSV in `reports/`, e.g. `uv run python scripts/export_wandb_runs.py --run MOD-2 --tag hyperopt-trial --out reports/xgboost/mod2_trials.csv`. Takes about 2 minutes
 
 `docs/readme.html` is the BTS field documentation for all 109 columns.

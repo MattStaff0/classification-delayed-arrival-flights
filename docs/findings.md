@@ -1350,3 +1350,26 @@ was used.
   summer and December.
 
 Source: `notebooks/PRE_9_Monthly_late_rates.py`.
+
+### The paper's data: 51 months, Aug 2022 – Oct 2026 (PRE-9)
+
+29,131,711 flights, late rate 0.215. Rows and late rates for every month are in
+[data-dictionary.md](architecture/data-dictionary.md).
+
+- **The late rate peaks every July and dips every fall.** July was 0.286, 0.296, 0.289,
+  and 0.283 from 2023 to 2026. The lowest month was October 2024 (0.132)
+  (`paper_late_rate_by_month` in `reports/presentation/figures/`).
+- **Long windows learn from airlines that are no longer in the data.** For
+  August 2026, 5.4% of the 36-month window's flights belong to `9E`, `HA`, and `NK`,
+  which have no flights that month. For the 12-month window it is 2.5%. This is one
+  way old data can go stale, which RQ2 and RQ3 measure.
+- **An airport changed its code.** West Palm Beach went from `PBI` to `DJT` in August
+  2026. Left alone, the final test models would have treated it as an airport they had
+  never seen, so the paper data keeps `PBI`.
+- **Late rates for the final test months are known before the final test:** 0.229 in
+  September and 0.200 in October 2026 (0.214 together), against 0.269 in August. They
+  confirm the drop that the final test hypothesis assumed, not the hypothesis itself.
+  The hypothesis was recorded before these were seen, and no model has been scored on
+  these months.
+
+Source: `notebooks/PRE_9_Check_paper_months.py`, `scripts/preprocess_paper.py`.

@@ -145,23 +145,53 @@ Built by `uv run scripts/preprocess.py --dataset aprjun2025`. Reads the 12 month
 
 **EXP-2 outcome:** neither extended dataset was adopted (`docs/findings.md`, EXP-2), so `data/processed` stayed the dataset for the course phase (PRE-8).
 
-### Paper dataset (PRE-9) — planned, not built yet
+### Paper dataset (PRE-9)
 
-The paper's rolling evaluation needs many overlapping training windows, so the data is stored as **one cleaned file per month** instead of one train/validation/test set. Same filter, cleaning rule, columns, and types as `base`.
+Built by `uv run python scripts/preprocess_paper.py`. The paper's rolling evaluation needs many overlapping training windows, so the data is stored as **one cleaned file per month** (`data/processed_paper/YYYY-MM.parquet`) instead of one train/validation/test set. Same filter, cleaning rule, columns, and types as `base`, plus one airport rename (below).
 
-| Months | Raw folder | Status | Used for |
-| ------ | ---------- | ------ | -------- |
-| 2022-08 – 2024-06 (23) | `data/raw_2022` | to download | training windows over 12 months |
-| 2024-07 – 2025-06 (12) | `data/raw_2024` | downloaded | training |
-| 2025-07 – 2026-06 (12) | `data/raw` | downloaded | training, validation, and scoring in the rolling evaluation |
-| 2026-07 – 2026-08 (2) | `data/raw_2026` | to download | validation, and the last scored month |
-| 2026-09 – 2026-10 (2) | `data/raw_2026` | to download | **final test only (EVAL-8)** |
+| Months | Raw folder | Used for |
+| ------ | ---------- | -------- |
+| 2022-08 – 2024-06 (23) | `data/raw_2022` | training windows over 12 months |
+| 2024-07 – 2025-06 (12) | `data/raw_2024` | training |
+| 2025-07 – 2026-06 (12) | `data/raw` | training, validation, and scoring in the rolling evaluation |
+| 2026-07 – 2026-08 (2) | `data/raw_2026` | validation, and the last scored month |
+| 2026-09 – 2026-10 (2) | `data/raw_2026` | **final test only (EVAL-8)** |
 
-- **Output:** `data/processed_paper/`, 51 monthly files. Row counts and late rates are added here when they are built.
+**Rows and late rate per month:** 29,131,711 flights in total, late rate 0.215. The 12 scored months (Sep 2025 – Aug 2026) hold 6,895,981 flights, late rate 0.227.
+
+| Month | 2022 | 2023 | 2024 | 2025 | 2026 |
+| ----- | ---- | ---- | ---- | ---- | ---- |
+| Jan | — | 527,197 (0.221) | 525,370 (0.241) | 522,269 (0.188) | 517,222 (0.208) |
+| Feb | — | 492,747 (0.189) | 515,269 (0.159) | 496,476 (0.208) | 502,396 (0.198) |
+| Mar | — | 571,532 (0.238) | 585,413 (0.208) | 592,301 (0.196) | 592,255 (0.243) |
+| Apr | — | 550,249 (0.229) | 576,915 (0.191) | 577,730 (0.197) | 591,206 (0.202) |
+| May | — | 575,429 (0.181) | 599,226 (0.264) | 597,574 (0.236) | 604,346 (0.214) |
+| Jun | — | 562,804 (0.271) | 601,272 (0.249) | 599,472 (0.283) | 595,194 (0.257) |
+| Jul | — | 585,058 (0.286) | 613,938 (0.296) | 612,811 (0.289) | 612,038 (0.283) |
+| Aug | 573,619 (0.224) | 592,142 (0.217) | 604,303 (0.235) | 593,733 (0.226) | 594,207 (0.269) |
+| Sep | 547,728 (0.166) | 560,887 (0.187) | 578,262 (0.155) | 558,328 (0.166) | 563,591 (0.229) |
+| Oct | 566,490 (0.159) | 596,003 (0.156) | 608,514 (0.132) | 601,570 (0.203) | 618,874 (0.200) |
+| Nov | 539,199 (0.190) | 562,413 (0.136) | 571,933 (0.147) | 555,295 (0.206) | — |
+| Dec | 525,214 (0.271) | 566,941 (0.157) | 584,832 (0.212) | 571,924 (0.268) | — |
+
+**Data quality** (`notebooks/PRE_9_Check_paper_months.py`, read-only): in all 51 months there are no duplicates, no flights from another month, and no out-of-range values except 7 flights with `CRSElapsedTime` missing or not above 0, which the cleaning rule drops (3 in the course months, 4 in the new ones). The 24 course months hold the same flights and values as `data/processed_fullyear`.
+
+**Airport rename:** West Palm Beach changed its code from `PBI` to `DJT` in August 2026 (same BTS airport ID, 14027). `preprocess_paper.py` keeps `PBI`, so the models do not treat it as a new airport. It affects about 2,000 departures and 2,000 arrivals a month from August 2026. The course files end in June 2026, so they are not affected. No other airport changed code.
+
+**Airlines that stop appearing** (the other 12 are in every month):
+
+| Airline | First month | Last month |
+| ------- | ----------- | ---------- |
+| `QX`, `YV` | 2022-08 | 2022-12 |
+| `9E` | 2022-08 | 2024-12 |
+| `HA` | 2022-08 | 2025-12 |
+| `NK` | 2022-08 | 2026-05 (304 flights that month) |
+
+**Airports:** 379 appear at least once and 307 are in every month.
+
 - **`data/raw` stays at 12 files.** The course datasets check for exactly that number.
 - **`data/processed` is not overwritten.** EVAL-4 and EVAL-5 read it.
-- **Category lists come from each round's training months only,** unlike the course files, whose lists cover every month loaded.
-- **To check when built:** nulls, out-of-range values, and duplicates in the 27 new months (PRE-4 checks), and airlines or airports that appear or disappear over the period.
+- **Category lists differ from file to file,** because each month lists only its own airports and airlines. Joining months with `pd.concat` turns those columns into text, which XGBoost does not accept as categories; use `union_categoricals`, then keep only the categories in that round's training months.
 
 ## Dropped Columns
 
