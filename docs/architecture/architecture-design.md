@@ -99,6 +99,7 @@ The paper asks how much training history works best (the research questions are 
 - **XGBoost and LightGBM:** hyperopt, 50 trials per search, maximizing validation PR-AUC as in the course phase.
 - **Logistic regression:** only `C` is tuned, so about 8 fixed values replace the 50 trials.
 - **Early stopping:** on validation log loss with a patience of 100 rounds (50 in the course phase), in tuning and in every round. Retraining MOD-2 on the course split, patience 50 / 100 / 200 kept 345 / 447 / 583 trees and scored a validation PR-AUC of 0.3317 / 0.3321 / 0.3325. This was one XGBoost model on one month; LightGBM was not checked.
+- **Why log loss and not PR-AUC:** compared on 13 runs (windows of 3 to 35 months, two seasons, no scored month), choosing the tree count on one month and measuring PR-AUC on the next. Nine runs were within 0.0002. In the other four, stopping on PR-AUC scored 0.003 to 0.011 lower. Results are in [findings.md](../findings.md).
 
 **`Month` and `Year`:** `Month` is in every paper model. Without it, a long window mixes several Januaries and Julys and cannot tell them apart, so a drop at 36 months could come from missing season information instead of old data. EXP-3 measures its effect by running XGBoost without `Month` on all 7 windows. `Year` is left out because its values do not recur, and because it would let the model separate old data from new, which is the effect RQ2 and RQ3 measure.
 

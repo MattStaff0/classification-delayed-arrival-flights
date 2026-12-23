@@ -1373,3 +1373,39 @@ Source: `notebooks/PRE_9_Monthly_late_rates.py`.
   these months.
 
 Source: `notebooks/PRE_9_Check_paper_months.py`, `scripts/preprocess_paper.py`.
+
+### Early stopping watches log loss, not PR-AUC (EVAL-9)
+
+The paper's main metric is PR-AUC, so stopping on it seemed the natural choice. In this
+test, each rule chose the number of trees on one month, and PR-AUC was measured on the
+month after. None of the 12 scored months were used. XGBoost, MOD-2's course settings,
+patience 100, one seed.
+
+| Window (months) | Measured on | Stop on log loss: PR-AUC (trees) | Stop on PR-AUC: PR-AUC (trees) | Difference |
+|---|---|---|---|---|
+| 3 | 2025-08 | 0.3516 (94) | 0.3519 (102) | +0.0002 |
+| 3 | 2025-01 | 0.2375 (67) | 0.2375 (65) | 0.0000 |
+| 6 | 2025-08 | 0.3475 (298) | 0.3475 (298) | 0.0000 |
+| 6 | 2025-01 | 0.2333 (16) | 0.2332 (63) | −0.0001 |
+| 9 | 2025-08 | 0.3589 (689) | 0.3590 (674) | +0.0001 |
+| 9 | 2025-01 | 0.2340 (16) | 0.2308 (65) | −0.0031 |
+| 12 | 2025-08 | 0.3669 (93) | 0.3667 (57) | −0.0002 |
+| 12 | 2025-01 | 0.2382 (35) | 0.2271 (469) | −0.0111 |
+| 18 | 2025-08 | 0.3728 (95) | 0.3729 (59) | +0.0001 |
+| 18 | 2025-01 | 0.2368 (16) | 0.2289 (626) | −0.0079 |
+| 24 | 2025-08 | 0.3812 (1169) | 0.3752 (62) | −0.0060 |
+| 24 | 2025-01 | 0.2353 (55) | 0.2353 (54) | +0.0001 |
+| 35 | 2025-08 | 0.3790 (293) | 0.3790 (293) | 0.0000 |
+
+- **Stopping on PR-AUC never helped by more than 0.0002** and cost 0.003 to 0.011 in four
+  runs, so the paper keeps log loss.
+- **The month used for stopping flatters the rule that watches it.** On August 2025 as the
+  validation month, 400 trees looked 0.004 better than the 37 that log loss chose for a
+  3-month window. Measured on a later month, that kind of gain did not appear.
+- **The number of trees varies a lot,** from 16 to 1,169 under log loss, so training time
+  will too.
+- **Limits:** two seasons, one seed, one algorithm, and untuned settings. The stopping rule
+  used XGBoost's own PR-AUC (`aucpr`), which is calculated slightly differently from the
+  average precision the paper reports.
+
+Source: `notebooks/EVAL_9_Early_stopping_rule.py`.

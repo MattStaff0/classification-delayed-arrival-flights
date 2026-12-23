@@ -352,6 +352,37 @@ uv run python -m src.error_analysis --min-flights 2000   # a different cutoff
   negatives at the frozen threshold, with their top SHAP contributions).
 - Rerunning gives the same files: the random cases use a fixed seed.
 
+## Rolling evaluation for the paper (EVAL-9)
+
+`src/rolling_evaluation.py` runs the paper's rounds. Each round trains a new model on a
+window of months, picks the threshold on the next month, and scores the month after that.
+The 12 scored months are Sep 2025 to Aug 2026; it refuses Sep and Oct 2026, the final test.
+
+```bash
+caffeinate -i uv run python -m src.rolling_evaluation --algorithm xgboost            # every window and seed
+uv run python -m src.rolling_evaluation --algorithm xgboost --window 3 12 --seed 42  # part of it
+uv run python -m src.rolling_evaluation --algorithm xgboost --no-month               # EXP-3: leave out Month
+uv run python -m src.rolling_evaluation --algorithm xgboost --summary                # only average finished rounds
+```
+
+- **Settings** come from tuning (MOD-6): `reports/paper/tuning/<algorithm>.json`, one set
+  of hyperparameters per window, e.g. `{"3": {...}, "12": {...}}`. Without that file the
+  script stops.
+- **Seeds:** all of `SEEDS` for XGBoost and LightGBM; only the first for logistic
+  regression, which gives the same result for every seed.
+- **Stopping and restarting:** finished rounds are skipped, so run the same command again
+  to continue. If the settings changed since, it stops; move the old results away first.
+- **Failures:** each round runs in its own process and gets 3 tries, then the run moves on.
+  Problems are written to `reports/paper/rolling/problems.log`. Running the same command
+  again retries the rounds that failed.
+- **Output:** one JSON per round in `reports/paper/rolling/<algorithm>/`, the mean, month
+  std, and seed std per window in `reports/paper/rolling/<algorithm>-summary.json` (a run
+  with only some seeds gets its own file, e.g. `xgboost-seed42-summary.json`), and
+  every scored flight's probability in `data/predictions_paper/` (not in git), for the
+  bootstrap in EVAL-10. Models are not saved.
+- **W&B:** one run per round, tagged with its research questions, algorithm, window,
+  month, and seed. Without internet the run is kept offline: `uv run wandb sync`.
+
 ## Tracking runs with Weights & Biases
 
 Every model run is logged to the shared W&B project `flight-classifier` (team

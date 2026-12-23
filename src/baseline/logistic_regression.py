@@ -52,17 +52,17 @@ def split_target_from_data(training, validation):
 
     return training, training_y, validation, validation_y
 
-def build_pipeline(scaled_cols):
+def build_pipeline(scaled_cols, one_hot_cols=ONE_HOT_COLUMNS, C=REGULARIZATION_CONST):
     preprocessor = ColumnTransformer(
         transformers=[
-            ("one_hot", OneHotEncoder(handle_unknown="ignore"), ONE_HOT_COLUMNS),
+            ("one_hot", OneHotEncoder(handle_unknown="ignore"), one_hot_cols),
             ("scaler", StandardScaler(), scaled_cols)
         ]
     )
     pipeline = Pipeline(
         steps=[
             ("prep", preprocessor),
-            ("model", LogisticRegression(max_iter=MAX_ITERS, C=REGULARIZATION_CONST, tol=CONVERGENCE_LIMIT))
+            ("model", LogisticRegression(max_iter=MAX_ITERS, C=C, tol=CONVERGENCE_LIMIT))
         ]
     )
     return pipeline
