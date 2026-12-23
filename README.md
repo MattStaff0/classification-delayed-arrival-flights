@@ -403,14 +403,21 @@ log_to_wandb(results=results,
   hyperparameters and run info in `results`.
 - **Summary** is the `train` and `validation` blocks, nested, so W&B shows
   `train.log_loss`, `validation.log_loss`, `validation.pr_auc`, and so on.
-  `train` holds only threshold-free scores (`log_loss`, `pr_auc`, `floor`,
-  `pr_auc_over_floor`); the threshold, F1, and confusion matrix are chosen and
+  `train` holds only threshold-free scores (`log_loss`, `brier`, `brier_skill`,
+  `pr_auc`, `floor`, `pr_auc_over_floor`); the threshold, F1, and confusion matrix are chosen and
   reported on validation only.
 - **Checking for overfitting:** compare `train.pr_auc_over_floor` with
   `validation.pr_auc_over_floor`, not raw log loss. Train (Jul–Mar) and
   validation (Apr) have different late rates, and log loss moves with the late
   rate: for MOD-1, validation log loss (0.479) is lower than train (0.504) only
   because April has fewer late flights.
+- **Brier score (EVAL-7):** `brier` is the mean squared error of the predicted
+  probabilities, lower is better. It moves with the late rate too, so compare
+  splits on `brier_skill`, which is 1 − `brier` ÷ (late rate × (1 − late rate)):
+  0 is no better than giving every flight that split's late rate, 1 is perfect.
+  PR-AUC only checks the order of the flights; Brier also checks that the
+  probabilities are the right size. Metrics files saved before EVAL-7 do not have
+  these two keys.
 - **Tags** are the model and the feature set, in kebab-case, spelled the same
   in every script (e.g. `logistic-regression`, `xgboost`, `lightgbm`,
   `13-baseline-features`, `13-plus-late-rate`), plus the run type: `default`,
