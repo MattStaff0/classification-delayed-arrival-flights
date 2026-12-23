@@ -5,10 +5,20 @@ import numpy as np
 import joblib
 import json
 import wandb
+import pandas as pd
 
 BLUE, ORANGE, AQUA, GRAY = "#2a78d6", "#eb6834", "#1baf7a", "#8a8a85"
 WANDB_PROJECT = "flight-classifier"
 WANDB_ENTITY = "mattstaff0-texas-christian-university"
+
+# EVAL-6: seeds for every tree model; logistic regression is deterministic, so it uses only the first
+SEEDS = [42, 2026, 115]
+
+# EVAL-6: mean and std of each score over several runs, e.g. one run per seed
+def mean_and_std(scores):
+    # one row per run; select_dtypes leaves out the confusion matrix
+    table = pd.DataFrame(scores).select_dtypes("number")
+    return {"mean": table.mean().to_dict(), "std": table.std(ddof=1).to_dict()}
 
 # EVAL-7: Brier score, and how much better it is than always predicting the late rate
 def brier_scores(y_true, probs):
