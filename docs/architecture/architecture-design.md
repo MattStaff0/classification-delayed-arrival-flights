@@ -103,6 +103,10 @@ The paper asks how much training history works best (the research questions are 
 
 **`Month` and `Year`:** `Month` is in every paper model. Without it, a long window mixes several Januaries and Julys and cannot tell them apart, so a drop at 36 months could come from missing season information instead of old data. EXP-3 measures its effect by running XGBoost without `Month` on all 7 windows. `Year` is left out because its values do not recur, and because it would let the model separate old data from new, which is the effect RQ2 and RQ3 measure.
 
+**Prediction for logistic regression (EXP-15), recorded 2026-12-23 before its rolling run:** 12 months gives the highest mean PR-AUC lift. It covers every season once without learning from older delay patterns that may no longer hold.
+
+- Already seen at that point: the tuning scores on Aug 2025, where 18 months was highest (validation PR-AUC 0.3704) and 12 months was third (0.3688), and test runs of the pipeline on the 3-month window. No longer window had been scored on Sep 2025 – Aug 2026.
+
 **Recency vs. quantity (RQ3):** a longer window adds more data and older data at the same time, so RQ3 changes one at a time.
 
 - Recency (EXP-11): the same number of rows from months 1-12, 13-24, and 25-36 before validation. Each block is a full year, so only the age differs.
