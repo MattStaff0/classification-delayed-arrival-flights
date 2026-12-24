@@ -226,17 +226,18 @@ def round_tags(result):
     return ["paper", "rolling", *questions, result["algorithm"].replace("_", "-"), f"window-{result['window']}",
             f"score-{result['scored_month']}", f"seed-{result['seed']}", "with-month" if result["use_month"] else "no-month"]
 
-def log_round(result, offline):
+def log_round(result, offline, tags=None):
     # runs in its own process, so this setting only affects this one W&B run
     if offline:
         os.environ["WANDB_MODE"] = "offline"
-    log_to_wandb(result, figures={}, tags=round_tags(result))
+    log_to_wandb(result, figures={}, tags=tags or round_tags(result))
 
-def log_round_safely(result):
+def log_round_safely(result, tags=None):
+    # tuning gives its own tags; a round's tags come from its result
     # the result is already saved, so a W&B problem must never fail the round
     for offline in (False, True):
         try:
-            run_in_process(log_round, result, offline, timeout=WANDB_TIMEOUT)
+            run_in_process(log_round, result, offline, tags, timeout=WANDB_TIMEOUT)
             if offline:
                 note_problem(f"{result['run']}: logged to W&B offline, upload it with: uv run wandb sync")
             return

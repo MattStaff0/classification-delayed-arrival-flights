@@ -352,6 +352,21 @@ uv run python -m src.error_analysis --min-flights 2000   # a different cutoff
   negatives at the frozen threshold, with their top SHAP contributions).
 - Rerunning gives the same files: the random cases use a fixed seed.
 
+## Tuning for the paper (EXP-6, MOD-6)
+
+`src/tuning.py` finds the settings the rolling evaluation uses, one set per algorithm and
+window. It trains on the window ending Jul 2025 and validates on Aug 2025, so it never
+loads a scored month. Only logistic regression (`C`) is written so far.
+
+```bash
+caffeinate -i uv run python -m src.tuning   # 8 values of C for each of the 7 windows
+```
+
+- `reports/paper/tuning/logistic_regression.json`: the winning `C` per window, read by the
+  rolling evaluation. It is written only when all windows are done.
+- `reports/paper/tuning/logistic_regression-all-tries.json`: every try, saved after each window.
+- Every try is also a W&B run tagged `paper`, `tuning`, `EXP-6`.
+
 ## Rolling evaluation for the paper (EVAL-9)
 
 `src/rolling_evaluation.py` runs the paper's rounds. Each round trains a new model on a
