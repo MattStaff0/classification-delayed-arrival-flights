@@ -1409,3 +1409,36 @@ patience 100, one seed.
   average precision the paper reports.
 
 Source: `notebooks/EVAL_9_Early_stopping_rule.py`.
+
+### A much stronger penalty suits logistic regression's ranking (EXP-6)
+
+Eight values of `C` from 1e-7 to 100 were tried for each training window, trained up to
+Jul 2025 and validated on Aug 2025. No scored month was used. **`C` = 0.00001 had the best
+validation PR-AUC on all 7 windows**, so every logistic regression round in the rolling
+evaluation uses it. Each arrow goes from the course setting (`C` = 1) to `C` = 0.00001.
+
+| Window (months) | PR-AUC, `C` = 1 | PR-AUC, `C` = 0.00001 | Gain | F1 | Log loss | Brier skill |
+|---|---|---|---|---|---|---|
+| 3 | 0.3584 | 0.3633 | +0.0049 | 0.431 → 0.433 | 0.5314 → 0.5222 | −0.010 → 0.026 |
+| 6 | 0.3531 | 0.3649 | +0.0118 | 0.433 → 0.434 | 0.5065 → 0.5143 | 0.053 → 0.040 |
+| 9 | 0.3567 | 0.3659 | +0.0092 | 0.435 → 0.434 | 0.5018 → 0.5132 | 0.064 → 0.041 |
+| 12 | 0.3629 | 0.3688 | +0.0059 | 0.437 → 0.436 | 0.5002 → 0.5106 | 0.067 → 0.046 |
+| 18 | 0.3662 | 0.3704 | +0.0042 | 0.438 → 0.436 | 0.4995 → 0.5071 | 0.069 → 0.053 |
+| 24 | 0.3650 | 0.3697 | +0.0047 | 0.438 → 0.436 | 0.4999 → 0.5065 | 0.068 → 0.054 |
+| 36 | 0.3591 | 0.3643 | +0.0052 | 0.436 → 0.435 | 0.5014 → 0.5055 | 0.065 → 0.057 |
+
+- **PR-AUC rose by 0.004 to 0.012, but F1 barely changed** (0.002 or less either way).
+- **The probabilities got worse on every window except 3 months:** log loss went up and
+  Brier skill went down. The strong penalty ranks flights better but fits the chance of a
+  delay less well. PR-AUC was chosen as the deciding metric before tuning, so the choice
+  stands, but logistic regression's log loss and Brier score in the paper should be read
+  with this in mind.
+- **The range was wide enough.** The best value is inside it, and PR-AUC is lower on both
+  sides. From 0.001 to 100, PR-AUC moves by at most 0.0014 within a window, so 100 stands
+  in for no penalty. All 56 fits converged, in 62 iterations or fewer.
+- **The expectation was wrong.** EVAL-3 found the course model underfit, so a weaker
+  penalty was expected to help, if anything. A stronger one did.
+- **Limits:** one validation month, which was also used to choose `C`, so the gains may be
+  smaller on later months. It says nothing yet about which window is best.
+
+Source: `src/tuning.py`, `reports/paper/tuning/logistic_regression-all-tries.json`.
