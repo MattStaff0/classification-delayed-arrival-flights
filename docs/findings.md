@@ -1442,3 +1442,49 @@ evaluation uses it. Each arrow goes from the course setting (`C` = 1) to `C` = 0
   smaller on later months. It says nothing yet about which window is best.
 
 Source: `src/tuning.py`, `reports/paper/tuning/logistic_regression-all-tries.json`.
+
+### Logistic regression levels off after 12 months of training data (EXP-15)
+
+First rolling evaluation of the paper: 7 training windows, each scored on the same 12
+months (Sep 2025 to Aug 2026), 84 rounds. All use `C` = 0.00001 from EXP-6. One seed,
+because logistic regression gives the same result for every seed.
+
+| Window (months) | Mean lift | Month std | PR-AUC | F1 | Log loss | Brier skill |
+|---|---|---|---|---|---|---|
+| 3 | 1.401 | 0.096 | 0.3175 | 0.403 | 0.5285 | 0.005 |
+| 6 | 1.413 | 0.085 | 0.3197 | 0.408 | 0.5221 | 0.018 |
+| 9 | 1.439 | 0.086 | 0.3256 | 0.411 | 0.5192 | 0.024 |
+| 12 | 1.460 | 0.087 | 0.3306 | 0.406 | 0.5152 | 0.032 |
+| 18 | 1.458 | 0.089 | 0.3302 | 0.408 | 0.5140 | 0.034 |
+| 24 | 1.461 | 0.094 | 0.3310 | 0.408 | 0.5139 | 0.034 |
+| 36 | **1.469** | 0.101 | 0.3329 | 0.408 | 0.5118 | 0.039 |
+
+The month std shows how much a window's score moves from month to month. It is not the
+error on the gap between two windows, because all windows rise and fall together. The gap
+is measured on the same months:
+
+| 36 months compared with | Mean lead in lift | Months ahead | 95% interval |
+|---|---|---|---|
+| 3 | +0.067 | 11 of 12 | +0.033 to +0.104 |
+| 6 | +0.055 | 10 of 12 | +0.027 to +0.088 |
+| 9 | +0.030 | 10 of 12 | +0.010 to +0.049 |
+| 12 | +0.009 | 8 of 12 | −0.008 to +0.024 |
+| 18 | +0.011 | 9 of 12 | −0.005 to +0.026 |
+| 24 | +0.008 | 8 of 12 | −0.004 to +0.018 |
+
+- **36 months has the highest mean, but its lead over 12, 18, and 24 months is not clear:**
+  those intervals include zero. It is clearly ahead of 3, 6, and 9 months.
+- **The prediction was half right.** Recorded before the run: 12 months is best, because it
+  covers every season without learning from outdated patterns. Lift does rise up to 12
+  months, and 12 beat 9 in all 12 months. It does not fall after that; it levels off.
+- **Older data did not hurt, and did not clearly help.** 12 months does about as well as 36
+  with about a third of the rows.
+- **36 months was the best window in every month from February to August 2026.** 12 months
+  beat it in four of the five months before that. The cause is not known.
+- **Every window beat no-skill in every month.** The lowest lift was 1.26 (3 months, May
+  2026). RQ1's significance test is EVAL-10.
+- **Limits:** the intervals resample only 12 months, so they are a quick check. Whether the
+  top windows are reported as a tie is decided by the bootstrap over days. One algorithm so
+  far; RQ2 is answered with XGBoost and RQ4 compares all three.
+
+Source: `notebooks/EXP_15_Compare_windows.py`, `reports/paper/rolling/logistic_regression-summary.json`.

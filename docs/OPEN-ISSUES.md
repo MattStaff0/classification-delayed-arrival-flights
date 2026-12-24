@@ -152,7 +152,7 @@ All experiments keep validation and test fixed (course: Apr 2026 and May–Jun 2
 | EXP-12 | How does XGBoost's monthly PR-AUC lift change with training windows of 3, 6, 9, 12, 18, 24, and 36 months? | The main experiment for RQ2. In EXP-2, 21 months scored worse than 9 and 12 months tied, but on one validation month only. RQ2, GitHub #59. | Team | 2026-12-22 |
 | EXP-13 | Over the same 36 training months, does XGBoost score better with 33%, 67%, or 100% of the rows? | The quantity half of RQ3: the months stay the same and only the amount changes. RQ3, GitHub #61. | Team | 2026-12-22 |
 | EXP-14 | How does LightGBM's monthly PR-AUC lift change with the same training windows? | Repeats EXP-12 with LightGBM to see whether the best window is the same. RQ4, GitHub #62. | Team | 2026-12-22 |
-| EXP-15 | How does logistic regression's monthly PR-AUC lift change with the same training windows? | Repeats EXP-12 with logistic regression. 36 months one-hot encoded may not fit in 16 GB of memory, so the largest window is checked first. RQ4, GitHub #63. | Team | 2026-12-22 |
+| EXP-15 | How does logistic regression's monthly PR-AUC lift change with the same training windows? | Repeats EXP-12 with logistic regression. **Rounds finished 2026-12-23:** lift rises up to 12 months (1.460) and then levels off; 36 months is highest (1.469), but not clearly ahead of 12, 18, or 24. 36 months fit in 16 GB. Still open: the bootstrap over days, and the comparison with XGBoost's best window. RQ4, GitHub #63. | Team | 2026-12-22 |
 
 ### Resolved
 
